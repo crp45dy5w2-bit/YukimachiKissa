@@ -11,6 +11,11 @@
   <img src="docs/day.png" width="380" alt="昼の店。窓の外は雪の町">
 </p>
 
+<p align="center">
+  <img src="docs/mini-night.png" width="380" alt="小さい窓（夜）。本の題名と進みぐあい、本を持った店員さん">
+  <img src="docs/mini-day.png" width="380" alt="小さい窓（昼）">
+</p>
+
 ---
 
 ## できること
@@ -19,6 +24,7 @@
 - **声で話す** — [AivisSpeech](https://aivis-project.com/speech/) があれば自然な声で。なければ Mac に入っている声で話します
 - **朗読** — 青空文庫の本を読んでもらえます。5分くらいごとに本を置いて、読んだ場面についてぽつりとひとこと。途中で話しかけることもでき、しおりも残ります
 - **6つの表情** — 話の内容に合わせて、表情が変わります。あまり笑いません
+- **小さい窓** — ⇧⌘M で、題名と進みぐあい、小さな店員さんだけの窓に。ラジオのかわりに
 - **昼と夜** — 右上のボタンで切りかわります
 
 ## 必要なもの
@@ -66,6 +72,7 @@ xcodebuild -project YukimachiKissa.xcodeproj -scheme YukimachiKissa -configurati
 | 場所 | 中身 |
 | --- | --- |
 | `YukimachiKissa/YukimachiKissaApp.swift` | 画面 |
+| `YukimachiKissa/MiniView.swift` | 小さい窓 |
 | `YukimachiKissa/Cafe.swift` | 店員さんとの会話と、人柄（`Persona`） |
 | `YukimachiKissa/Voice.swift` | 声 |
 | `YukimachiKissa/Reader.swift`、`Script.swift` | 朗読と、読み上げ用に文章を整えるしくみ |

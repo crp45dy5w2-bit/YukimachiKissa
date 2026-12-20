@@ -4,13 +4,21 @@ import SwiftUI
 struct YukimachiKissaApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
+    @ObservedObject private var mini = MiniMode.shared
+
     var body: some Scene {
         Window("Yukimachi Kissa", id: "main") {
             CafeScreen(cafe: appDelegate.cafe, voice: appDelegate.cafe.voice, reader: appDelegate.cafe.reader, setup: appDelegate.cafe.setup)
-                .frame(minWidth: 820, minHeight: 600)
+                .frame(minWidth: mini.on ? 360 : 820, maxWidth: mini.on ? 640 : .infinity, minHeight: mini.on ? MiniMode.height - mini.titleBar : 600, maxHeight: mini.on ? MiniMode.height - mini.titleBar : .infinity)
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1080, height: 720)
+        .windowResizability(.contentSize)
+        .commands {
+            CommandGroup(before: .windowArrangement) {
+                Button(mini.on ? "もとの大きさにもどす" : "小さい窓にする") { mini.toggle() }.keyboardShortcut("m", modifiers: [.command, .shift])
+            }
+        }
     }
 }
 
@@ -19,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let cafe = Cafe()
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
     func applicationDidBecomeActive(_ notification: Notification) { cafe.warm() }
-    func applicationWillTerminate(_ notification: Notification) { cafe.voice.shutdown() }
+    func applicationWillTerminate(_ notification: Notification) { MiniMode.shared.remember(); cafe.voice.shutdown() }
 }
 
 func mincho(_ size: CGFloat, bold: Bool = false) -> Font { .custom(bold ? "HiraMinProN-W6" : "HiraMinProN-W3", size: size) }
@@ -47,6 +55,7 @@ struct CafeScreen: View {
     @ObservedObject var voice: Voice
     @ObservedObject var reader: Reader
     @ObservedObject var setup: Setup
+    @ObservedObject private var mini = MiniMode.shared
     @AppStorage("night") private var night = true
     @State private var draft = ""
     @State private var showLog = false
@@ -55,6 +64,20 @@ struct CafeScreen: View {
     private var paper: Paper { Paper(night: night) }
 
     var body: some View {
+        Group {
+            if mini.on { MiniScreen(cafe: cafe, voice: voice, reader: reader, night: night, draft: $draft, canSend: canSend, send: send) } else { full }
+        }
+        .background(WindowFinder())
+        .ignoresSafeArea()
+        .environment(\.night, night)
+        .preferredColorScheme(night ? .dark : .light)
+        .onAppear { cafe.open() }
+        .onChange(of: draft) { reader.guestTyping = !draft.isEmpty; if !draft.isEmpty { cafe.warm() } }
+        // 準備の案内は、大きい窓で出す
+        .onChange(of: setup.show) { if setup.show { mini.expand() } }
+    }
+
+    private var full: some View {
         GeometryReader { geo in
             ZStack {
                 CafeScene(mouth: voice.mouth, mood: cafe.mood, book: reader.phase == .reading, night: night)
@@ -72,11 +95,7 @@ struct CafeScreen: View {
                 if setup.show { SetupView(setup: setup, start: { cafe.setupDone(); typing = true }, later: { setup.show = false }) }
             }
         }
-        .ignoresSafeArea()
-        .environment(\.night, night)
-        .preferredColorScheme(night ? .dark : .light)
-        .onAppear { cafe.open(); typing = true }
-        .onChange(of: draft) { reader.guestTyping = !draft.isEmpty; if !draft.isEmpty { cafe.warm() } }
+        .onAppear { typing = true }
     }
 
     // MARK: 上のボタン
@@ -101,6 +120,7 @@ struct CafeScreen: View {
             }
             round("arrow.counterclockwise", "話を最初から") { cafe.startOver() }.disabled(cafe.busy)
             round(night ? "moon.stars" : "sun.max", night ? "昼にする" : "夜にする") { night.toggle() }
+            round("arrow.down.right.and.arrow.up.left", "小さい窓にする（⇧⌘M）") { showLog = false; showShelf = false; mini.shrink() }
         }
     }
     private func icon(_ name: String) -> some View {
